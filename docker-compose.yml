@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+services:
+  terracotta:
+    image: terracotta-hmcl-docker:2.1
+    build:
+      context: .
+      dockerfile: Dockerfile
+    pull_policy: never
+    # Linux 上的 Minecraft Java 服务端直接运行在宿主机。
+    network_mode: host
+    environment:
+      MC_PORT: "${MC_PORT:-25565}"
+      ROOM_CODE: "${TC2_ROOM_CODE:-}"
+      PUBLIC_SERVERS: "${PUBLIC_SERVERS:-}"
+      HMCL_NODES: "${HMCL_NODES:-true}"
+      HMCL_REGION: "${HMCL_REGION:-CN}"
+      RECOVER_ONCE: "${RECOVER_ONCE:-false}"
+      RETRY_SYSTEM_ROUTE: "${RETRY_SYSTEM_ROUTE:-false}"
+    init: true
+    user: "65532:65532"
+    restart: unless-stopped
+    stop_signal: SIGINT
+    stop_grace_period: 35s
+    mem_limit: "${TC_MEMORY_LIMIT:-512m}"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # 内置 EasyTier 需要在临时目录中解包及执行。
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,mode=1777,size=192m
+    healthcheck:
+      test: ["CMD", "python", "/app/health.py"]
+      interval: 20s
+      timeout: 5s
+      start_period: 45s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
